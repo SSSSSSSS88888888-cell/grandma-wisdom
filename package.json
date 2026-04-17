@@ -1,0 +1,11 @@
+{
+  "name": "grandma-wisdom",
+  "version": "1.0.0",
+  "description": "おばあちゃんの知恵袋AI - Grandma's Wisdom AI (#7 of 100 web apps challenge)",
+  "main": "public/index.html",
+  "scripts": {
+    "start": "npx serve public"
+  },
+  "author": "",
+  "license": "MIT"
+}

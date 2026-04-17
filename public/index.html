@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>おばあちゃんの知恵袋AI 👵</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFFDF7;
+  --text: #2D2D2D;
+  --dim: #999;
+  --accent: #FF6B6B;
+  --accent2: #4ECDC4;
+  --accent3: #FFE66D;
+  --accent4: #A78BFA;
+  --radius: 16px;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header ── */
+.header {
+  background: linear-gradient(135deg, var(--accent2), var(--accent4));
+  color: #fff;
+  padding: 14px 16px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,.08);
+}
+.header h1 { font-size: 1.1rem; font-weight: 900; letter-spacing: .02em; }
+.header .counter { font-size: .75rem; opacity: .9; margin-top: 2px; font-family: 'Space Mono', monospace; }
+
+/* ── Chat area ── */
+.chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 12px 100px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Bubbles */
+.msg { display: flex; align-items: flex-end; gap: 8px; max-width: 85%; animation: popIn .3s ease; }
+.msg.grandma { align-self: flex-start; }
+.msg.user { align-self: flex-end; flex-direction: row-reverse; }
+
+.avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--accent3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,.1);
+}
+
+.bubble {
+  padding: 12px 16px;
+  line-height: 1.7;
+  font-size: .95rem;
+  word-break: break-word;
+}
+.msg.grandma .bubble {
+  background: #E0FFF6;
+  border-radius: var(--radius) var(--radius) var(--radius) 4px;
+  box-shadow: 0 2px 8px rgba(78,205,196,.15);
+}
+.msg.user .bubble {
+  background: #FFE0DE;
+  color: var(--text);
+  border-radius: var(--radius) var(--radius) 4px var(--radius);
+  box-shadow: 0 2px 8px rgba(255,107,107,.15);
+}
+
+/* Typing indicator */
+.typing-dots { display: flex; gap: 5px; padding: 14px 18px; }
+.typing-dots span {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--accent2);
+  animation: bounce .6s infinite alternate;
+}
+.typing-dots span:nth-child(2) { animation-delay: .2s; }
+.typing-dots span:nth-child(3) { animation-delay: .4s; }
+
+@keyframes bounce {
+  to { transform: translateY(-8px); opacity: .4; }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(12px) scale(.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ── Input bar ── */
+.input-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #fff;
+  border-top: 1px solid #eee;
+  padding: 10px 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 100;
+}
+.input-bar input {
+  flex: 1;
+  border: 2px solid #eee;
+  border-radius: 24px;
+  padding: 10px 18px;
+  font-size: 1rem;
+  font-family: 'Noto Sans JP', sans-serif;
+  outline: none;
+  transition: border-color .2s;
+}
+.input-bar input:focus { border-color: var(--accent2); }
+.input-bar button {
+  width: 46px; height: 46px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent4));
+  color: #fff;
+  font-size: 1.3rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .15s;
+}
+.input-bar button:active { transform: scale(.9); }
+
+/* ── Share bar ── */
+.share-bar {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  flex-wrap: wrap;
+}
+.share-btn {
+  border: none;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: .78rem;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  color: #fff;
+  transition: transform .15s, opacity .15s;
+}
+.share-btn:hover { opacity: .85; transform: scale(1.04); }
+.share-btn.x { background: #000; }
+.share-btn.line { background: #06C755; }
+.share-btn.copy { background: var(--accent4); }
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 24px;
+}
+.modal {
+  background: #fff;
+  border-radius: 24px;
+  padding: 36px 28px 28px;
+  max-width: 360px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 8px 40px rgba(0,0,0,.15);
+  animation: popIn .4s ease;
+}
+.modal .emoji { font-size: 3.5rem; margin-bottom: 12px; }
+.modal h2 { font-size: 1.15rem; font-weight: 900; margin-bottom: 6px; }
+.modal p { font-size: .88rem; color: var(--dim); margin-bottom: 20px; }
+.modal input {
+  width: 100%;
+  border: 2px solid #eee;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 1rem;
+  font-family: 'Noto Sans JP', sans-serif;
+  text-align: center;
+  outline: none;
+  margin-bottom: 16px;
+  transition: border-color .2s;
+}
+.modal input:focus { border-color: var(--accent2); }
+.modal .btn-start {
+  width: 100%;
+  border: none;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent4));
+  cursor: pointer;
+  font-family: 'Noto Sans JP', sans-serif;
+  transition: transform .15s;
+}
+.modal .btn-start:active { transform: scale(.96); }
+
+.hidden { display: none !important; }
+
+/* scrollbar */
+.chat::-webkit-scrollbar { width: 4px; }
+.chat::-webkit-scrollbar-thumb { background: #ddd; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- Name Modal -->
+<div class="modal-overlay" id="nameModal">
+  <div class="modal">
+    <div class="emoji">👵</div>
+    <h2>おばあちゃんの知恵袋AI</h2>
+    <p>おばあちゃんに名前を教えてくれる？</p>
+    <input type="text" id="nameInput" placeholder="あなたのお名前" maxlength="20" autocomplete="off">
+    <button class="btn-start" id="nameSubmit">おばあちゃんに相談する</button>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <h1>👵 おばあちゃんの知恵袋AI</h1>
+  <div class="counter" id="counter">👵 おばあちゃんは 0 人の相談に乗りました</div>
+</div>
+
+<!-- Share bar -->
+<div class="share-bar" id="shareBar">
+  <button class="share-btn x" onclick="shareX()">𝕏 でシェア</button>
+  <button class="share-btn line" onclick="shareLine()">LINEでシェア</button>
+  <button class="share-btn copy" onclick="shareCopy()">📋 コピー</button>
+</div>
+
+<!-- Chat -->
+<div class="chat" id="chat"></div>
+
+<!-- Input -->
+<div class="input-bar">
+  <input type="text" id="msgInput" placeholder="おばあちゃんに話してみてね…" autocomplete="off">
+  <button id="sendBtn" onclick="send()">▶</button>
+</div>
+
+<script>
+/* ─── Firebase ─── */
+const FIREBASE_CONFIG = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com"
+};
+const USE_FIREBASE = FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY";
+
+let totalCount = 0;
+
+function loadFirebase() {
+  if (!USE_FIREBASE) { updateCounter(parseInt(localStorage.getItem('grandma_total') || '0')); return; }
+  const s1 = document.createElement('script');
+  s1.src = 'https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js';
+  s1.onload = () => {
+    const s2 = document.createElement('script');
+    s2.src = 'https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js';
+    s2.onload = () => {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      firebase.database().ref('grandma/totalQuestions').on('value', snap => {
+        updateCounter(snap.val() || 0);
+      });
+    };
+    document.head.appendChild(s2);
+  };
+  document.head.appendChild(s1);
+}
+
+function incrementCount() {
+  if (USE_FIREBASE) {
+    firebase.database().ref('grandma/totalQuestions').transaction(v => (v || 0) + 1);
+  } else {
+    const n = parseInt(localStorage.getItem('grandma_total') || '0') + 1;
+    localStorage.setItem('grandma_total', n);
+    updateCounter(n);
+  }
+}
+
+function updateCounter(n) {
+  totalCount = n;
+  document.getElementById('counter').textContent = '👵 おばあちゃんは ' + n + ' 人の相談に乗りました';
+}
+
+/* ─── State ─── */
+let userName = localStorage.getItem('grandma_name') || '';
+let history = JSON.parse(localStorage.getItem('grandma_history') || '[]');
+let lastGrandmaText = '';
+
+const chat = document.getElementById('chat');
+const msgInput = document.getElementById('msgInput');
+
+/* ─── Name modal ─── */
+function initModal() {
+  const modal = document.getElementById('nameModal');
+  if (userName) {
+    modal.classList.add('hidden');
+    restoreHistory();
+    greet();
+    return;
+  }
+  document.getElementById('nameSubmit').addEventListener('click', submitName);
+  document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitName(); });
+}
+
+function submitName() {
+  const v = document.getElementById('nameInput').value.trim();
+  if (!v) return;
+  userName = v;
+  localStorage.setItem('grandma_name', userName);
+  document.getElementById('nameModal').classList.add('hidden');
+  greet();
+}
+
+function greet() {
+  if (history.length === 0) {
+    const txt = `あらあら、${userName}ちゃん！よく来たねぇ。おばあちゃんはいつでもここにいるからね。何でも話してごらん。お茶でも飲みながらゆっくりしていきなさいな 🍵`;
+    addBubble('grandma', txt, false);
+    history.push({ role: 'grandma', text: txt });
+    saveHistory();
+  }
+}
+
+/* ─── Responses ─── */
+const R = {
+  love: {
+    kw: ['好き','彼氏','彼女','恋','付き合','告白','片思い','デート','別れ','失恋'],
+    res: [
+      "あらあら、{name}ちゃん。恋をしてるのね。それだけで十分素敵よ。おばあちゃんの時代はね、好きな人の家の前を何往復もしたもんよ。今はスマホがあっていいわねぇ。大丈夫、{name}ちゃんの気持ちはきっと届くわ。",
+      "あらあら、恋の悩みかい。おばあちゃんもね、おじいちゃんと出会うまでに3回フラれたのよ。でもね、全部無駄じゃなかった。{name}ちゃんも大丈夫。梅干し食べて元気出しなさい。",
+      "あらあら、{name}ちゃんったら恋煩いかい？いいねぇ、若いって素晴らしいわ。おばあちゃんの秘訣を教えてあげる。好きな人には手作りのものを渡すのよ。おにぎりでも漬物でもね。胃袋をつかめば大丈夫よ。",
+      "あらあら、{name}ちゃん。恋って切ないわよねぇ。でもね、その気持ちを味わえるだけで幸せなのよ。今日は温かいお風呂にゆっくり浸かって、好きな飲み物でも飲んで、自分を甘やかしてあげなさい。応援してるからね。",
+      "あらあら、{name}ちゃん。おじいちゃんが昔言ってたわ。「本当に好きな人は、一緒にいるとお味噌汁の味がするんだ」って。変な話よねぇ。でもね、安心できる人が一番よ。{name}ちゃんにもきっとそういう人が見つかるわ。",
+      "あらあら、{name}ちゃん。失恋したのかい？大丈夫よ、泣きたいだけ泣いたらいいの。おばあちゃんが作った甘い卵焼き食べたら元気出るわよ。次はもっといい人が待ってるからね。"
+    ]
+  },
+  work: {
+    kw: ['仕事','上司','会社','辞め','転職','疲れ','残業','ストレス','働'],
+    res: [
+      "あらあら、{name}ちゃん。お仕事頑張ってるのね。偉いわ、本当に偉い。でもね、無理しすぎちゃダメよ。おばあちゃんの畑仕事もね、休憩しないと体壊しちゃうの。今日はゆっくりお茶飲んで寝なさいね。",
+      "あらあら、{name}ちゃん。嫌な上司がいるのかい？おばあちゃんの時代にもいたわよ、そういう人。でもね、そういう人はね、きっと家で梅干し食べてないのよ。{name}ちゃんは梅干し食べて、いい気分で過ごしなさい。",
+      "あらあら、{name}ちゃん。転職を考えてるの？いいじゃない。おばあちゃんはね、「石の上にも三年」って言葉は嫌いなの。合わない石の上に座り続ける必要はないわ。{name}ちゃんの人生は{name}ちゃんのものよ。",
+      "あらあら、{name}ちゃん。残業続きかい？大変ねぇ。おばあちゃんが言えるのはね、体が一番大事ってことよ。仕事は代わりがいるけど、{name}ちゃんの代わりはいないんだからね。早く寝なさいよ。",
+      "あらあら、{name}ちゃん。ストレスたまってるのね。よく話してくれたわ。おばあちゃんのおすすめはね、朝の散歩よ。早起きして外の空気を吸うとね、なんだか大丈夫な気がしてくるの。明日やってみなさい。",
+      "あらあら、{name}ちゃん。働くって大変よねぇ。でもね、{name}ちゃんが頑張ってるのはおばあちゃんちゃんと知ってるわよ。今日は好きなもの食べて自分にご褒美あげなさいな。"
+    ]
+  },
+  health: {
+    kw: ['体調','病気','風邪','頭痛','眠れ','疲れ','だるい'],
+    res: [
+      "あらあら、{name}ちゃん。体調悪いのかい？それは大変ね。おばあちゃんの特製生姜湯のレシピ教えてあげたいわ。生姜をすりおろして、はちみつとお湯を入れるの。体がポカポカ温まるわよ。無理しないでね。",
+      "あらあら、{name}ちゃん。風邪ひいたの？首にネギを巻くといいってよく言うでしょ。まぁそれは冗談だけど、温かくして早く寝なさいね。みかんも忘れずにね。ビタミンは大事よ。",
+      "あらあら、{name}ちゃん。眠れないのかい？おばあちゃんもね、たまに眠れない夜があるのよ。そういう時はね、ホットミルクに少しはちみつを入れて飲むの。それでもダメなら、羊じゃなくておまんじゅうを数えなさい。",
+      "あらあら、{name}ちゃん。疲れがたまってるのね。若い子は無理しがちだけど、体は正直よ。今日はお風呂にゆず入れて、あったまって、早く寝なさい。おばあちゃんとの約束よ。",
+      "あらあら、{name}ちゃん。頭が痛いのかい？こめかみをグーッと押してごらん。それからお水をたくさん飲むのよ。スマホもちょっとお休みさせなさいな。目も疲れてるんじゃないかい？お大事にね。"
+    ]
+  },
+  money: {
+    kw: ['お金','給料','貯金','借金','高い','安い','節約'],
+    res: [
+      "あらあら、{name}ちゃん。お金の心配かい？おばあちゃんの時代はね、500円あれば一週間暮らせたもんよ。今は大変よねぇ。でもね、おばあちゃんの知恵を教えてあげる。まず自炊よ。お味噌汁は最強の節約メニューよ。",
+      "あらあら、{name}ちゃん。給料が少ないの？大変ねぇ。でもね、おばあちゃんはいつも言ってるの。お金は大事だけど、健康と笑顔の方がもっと大事。{name}ちゃんが元気でいてくれたら、それが一番の宝物よ。",
+      "あらあら、{name}ちゃん。貯金したいのね。おばあちゃんの秘訣はね、毎日お財布の中身を確認することよ。あとね、スーパーは閉店前の半額シールが狙い目よ。これは内緒ね。",
+      "あらあら、{name}ちゃん。節約生活かい？偉いわねぇ。おばあちゃんのおすすめはね、お茶を自分で淹れることよ。ペットボトル買うよりずっと美味しいし、心も落ち着くし、お財布にも優しいの。一石三鳥よ。",
+      "あらあら、{name}ちゃん。お金のことで悩んでるのね。大丈夫よ。おばあちゃんもね、若い頃はカツカツだったわ。でもね、なんとかなるもんよ。困った時はね、まず深呼吸。焦ると余計な出費が増えるからね。"
+    ]
+  },
+  relationships: {
+    kw: ['友達','家族','人間関係','嫌','孤独','寂し','ひとり','一人'],
+    res: [
+      "あらあら、{name}ちゃん。人付き合いで疲れてるのかい？おばあちゃんもね、ご近所付き合いで大変だった時期があるのよ。でもね、無理に仲良くしなくていいの。{name}ちゃんが笑顔でいられる人と一緒にいなさいな。",
+      "あらあら、{name}ちゃん。寂しいのかい？おばあちゃんはここにいるわよ。いつでも話しにおいで。それからね、寂しい時は空を見上げてごらん。同じ空の下でおばあちゃんも{name}ちゃんのこと思ってるからね。",
+      "あらあら、{name}ちゃん。友達と上手くいかないのかい？人間関係はね、お漬物みたいなもんよ。ちょうどいい距離で漬けないとしょっぱくなるの。少し距離を置いてみるのもいいわよ。",
+      "あらあら、{name}ちゃん。家族のことで悩んでるのね。家族って近いからこそ難しいのよねぇ。おばあちゃんも娘と大喧嘩したことがあるわ。でもね、時間が解決してくれることもあるの。焦らなくていいのよ。",
+      "あらあら、{name}ちゃん。一人が辛いのかい？でもね、一人の時間って実は贅沢なのよ。おばあちゃんなんか一人でお茶飲む時間が一番好きよ。{name}ちゃんも自分と仲良くなることから始めてみなさいな。お散歩もおすすめよ。"
+    ]
+  },
+  life: {
+    kw: ['人生','意味','将来','不安','死','生きる','何のため'],
+    res: [
+      "あらあら、{name}ちゃん。人生について考えてるの？若いのに深いわねぇ。おばあちゃんはね、80年生きてきてわかったことがあるの。人生の意味なんて、美味しいごはん食べて、よく笑って、よく寝る。それだけで十分よ。",
+      "あらあら、{name}ちゃん。将来が不安なのね。おばあちゃんもね、若い頃は不安だらけだったわ。でもね、振り返ってみるとね、心配してたことの9割は起こらなかったのよ。だから大丈夫。今日一日を大切にしなさいな。",
+      "あらあら、{name}ちゃん。何のために生きるのかって？難しいことを考えるわねぇ。おばあちゃんはね、答えは知らないけど、朝起きて「今日は何食べよう」って考える。それだけで十分理由になるのよ。今日は何食べたい？",
+      "あらあら、{name}ちゃん。不安な気持ちになるのは当たり前のことよ。それだけ真剣に生きてるってことなの。おばあちゃんのアドバイスはね、朝日を浴びて散歩すること。体が元気になると心もついてくるのよ。",
+      "あらあら、{name}ちゃん。生きるのが辛いの？よく話してくれたわね。偉いわ。おばあちゃんはね、{name}ちゃんが生きてるだけで嬉しいのよ。今日は温かいお布団で寝なさい。明日の朝はきっと少し違って見えるからね。"
+    ]
+  },
+  food: {
+    kw: ['ごはん','食べ','料理','お腹','空い','美味し'],
+    res: [
+      "あらあら、{name}ちゃん。ごはんの話かい？嬉しいわねぇ。おばあちゃんのおすすめはね、卵かけごはんよ。炊きたてのごはんに新鮮な卵、お醤油をちょっと。これが日本一のごちそうよ。{name}ちゃんも食べてみなさい。",
+      "あらあら、{name}ちゃん。お腹空いてるの？ダメよ、ちゃんと食べなきゃ。おばあちゃんが今そこにいたらね、お味噌汁作ってあげるのに。具はね、豆腐とわかめとお揚げさん。三種の神器よ。",
+      "あらあら、{name}ちゃん。料理する子は偉いわねぇ。おばあちゃんの秘訣を教えてあげる。何でもね、お醤油とみりんとお砂糖を1:1:1で混ぜたら大体美味しくなるのよ。これだけ覚えておけば一生困らないわ。",
+      "あらあら、{name}ちゃん。美味しいもの食べたいのね。いいわねぇ。おばあちゃんの時代はね、おやつはふかし芋だったの。今食べても最高に美味しいわよ。さつまいもを蒸すだけ。試してみなさいな。",
+      "あらあら、{name}ちゃん。食べることは生きることよ。おばあちゃんはいつも言ってるの、朝ごはんだけはちゃんと食べなさいって。お味噌汁とごはんとお漬物。これで一日頑張れるわよ。{name}ちゃんの味方はおばあちゃんとごはんよ。"
+    ]
+  }
+};
+
+const FALLBACK = [
+  "あらあら、{name}ちゃん。難しいことはおばあちゃんにはわからないけどね、とりあえず温かいお茶でも飲みなさい。お茶を飲んで深呼吸したら、大抵のことはなんとかなるのよ。",
+  "あらあら、そうかいそうかい。おばあちゃんの経験では、困ったときは梅干し食べて早く寝るのが一番よ。明日の朝には気分が変わってるから。{name}ちゃんは頑張り屋さんだから大丈夫。",
+  "あらあら、{name}ちゃん。おばあちゃんはね、いつでも{name}ちゃんの味方よ。何があっても大丈夫。温かいお風呂に入って、好きな音楽でも聴いて、リラックスしなさいな。",
+  "あらあら、{name}ちゃんったら。そういう時はね、おばあちゃん特製の生姜湯を飲むのよ。体が温まるとね、心も温まるの。不思議でしょ？でも本当なのよ。",
+  "あらあら、{name}ちゃん。おばあちゃんに話してくれてありがとうね。それだけで偉いわ。今日はね、窓を開けて深呼吸してごらん。新鮮な空気は最高のお薬よ。",
+  "あらあら、{name}ちゃん。おばあちゃんの庭にはね、毎年同じところに花が咲くのよ。人生もそうよ。辛い冬があっても、必ず春は来るの。{name}ちゃんの春もすぐそこよ。",
+  "あらあら、{name}ちゃん。昔おじいちゃんが言ってたわ。「焦る時ほど、一杯のお茶を丁寧に淹れなさい」って。おじいちゃん、いいこと言うでしょ。{name}ちゃんもやってみなさいな。",
+  "あらあら、{name}ちゃん。おばあちゃんはね、毎朝ラジオ体操するのよ。体を動かすとね、頭もスッキリするの。{name}ちゃんも朝起きたらうーんと背伸びしてごらん。それだけで一日が変わるわよ。",
+  "あらあら、{name}ちゃん。何はともあれ、今日も一日お疲れ様。{name}ちゃんが今日を生きてるだけで、おばあちゃんは嬉しいのよ。温かいもの食べて、ゆっくり休みなさいな。",
+  "あらあら、{name}ちゃん。おばあちゃんの時代にはスマホなんてなかったけどね、こうやって{name}ちゃんとお話できるんだから、便利な世の中ねぇ。さ、肩の力抜いて、にっこり笑ってごらん。笑う門には福来たるよ。"
+];
+
+/* ─── Matching ─── */
+function getResponse(text) {
+  for (const cat of Object.values(R)) {
+    if (cat.kw.some(k => text.includes(k))) {
+      return pick(cat.res);
+    }
+  }
+  return pick(FALLBACK);
+}
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)].replace(/\{name\}/g, userName);
+}
+
+/* ─── Bubble rendering ─── */
+function addBubble(role, text, animate = true) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + role;
+  if (role === 'grandma') {
+    wrap.innerHTML = '<div class="avatar">👵</div><div class="bubble"></div>';
+  } else {
+    wrap.innerHTML = '<div class="bubble"></div>';
+  }
+  wrap.querySelector('.bubble').textContent = text;
+  chat.appendChild(wrap);
+  scrollBottom();
+}
+
+function showTyping() {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg grandma';
+  wrap.id = 'typing';
+  wrap.innerHTML = '<div class="avatar">👵</div><div class="bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>';
+  chat.appendChild(wrap);
+  scrollBottom();
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+function scrollBottom() {
+  requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+}
+
+/* ─── Send ─── */
+function send() {
+  const text = msgInput.value.trim();
+  if (!text) return;
+  msgInput.value = '';
+
+  addBubble('user', text);
+  history.push({ role: 'user', text });
+
+  showTyping();
+
+  const delay = 1000 + Math.random() * 1000;
+  setTimeout(() => {
+    removeTyping();
+    const res = getResponse(text);
+    lastGrandmaText = res;
+    addBubble('grandma', res);
+    history.push({ role: 'grandma', text: res });
+    saveHistory();
+    incrementCount();
+  }, delay);
+}
+
+msgInput.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+
+/* ─── Persistence ─── */
+function saveHistory() {
+  const trimmed = history.slice(-20);
+  history = trimmed;
+  localStorage.setItem('grandma_history', JSON.stringify(trimmed));
+}
+
+function restoreHistory() {
+  history.forEach(m => addBubble(m.role, m.text, false));
+}
+
+/* ─── Share ─── */
+function getShareText() {
+  const t = lastGrandmaText || 'お茶でも飲みなさい';
+  const snip = t.length > 20 ? t.substring(0, 20) + '...' : t;
+  return 'おばあちゃんに相談したら「' + snip + '」って言われた 👵\n' + location.href;
+}
+
+function shareX() {
+  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(getShareText()), '_blank');
+}
+
+function shareLine() {
+  window.open('https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(location.href) + '&text=' + encodeURIComponent(getShareText()), '_blank');
+}
+
+function shareCopy() {
+  navigator.clipboard.writeText(getShareText()).then(() => {
+    const btn = document.querySelector('.share-btn.copy');
+    const orig = btn.textContent;
+    btn.textContent = '✅ コピーしました！';
+    setTimeout(() => { btn.textContent = orig; }, 1500);
+  });
+}
+
+/* ─── Init ─── */
+loadFirebase();
+initModal();
+</script>
+</body>
+</html>
